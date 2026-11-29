@@ -1,0 +1,19 @@
+{
+  "name": "b2b-ai-engine-backend",
+  "version": "1.0.0",
+  "description": "B2B AI Engine backend API for AI personalization, reply co-pilot, follow-ups, and Web Push alerts.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "@supabase/supabase-js": "^2.49.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "web-push": "^3.6.7"
+  }
+}
