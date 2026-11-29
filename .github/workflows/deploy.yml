@@ -56,7 +56,7 @@ jobs:
 
   deploy:
     environment:
-      name: production
+      name: B2B Ai-engine
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     needs: build
