@@ -32,7 +32,7 @@ self.addEventListener('push', (event) => {
   }
 
   const badgeText = PLATFORM_BADGES[String(payload.platform || '').toLowerCase()] || 'AI';
-  const scopeUrl = self.registration.scope || '/b2b-ai-engine/';
+  const scopeUrl = self.registration.scope || './';
   const targetUrl = payload.prospectId
     ? `${scopeUrl}?tab=inbox&prospectId=${encodeURIComponent(payload.prospectId)}`
     : `${scopeUrl}?tab=inbox`;
@@ -58,7 +58,7 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
 
   const data = event.notification.data || {};
-  const scopeUrl = self.registration.scope || '/b2b-ai-engine/';
+  const scopeUrl = self.registration.scope || './';
   const targetUrl = data.url || `${scopeUrl}?tab=inbox`;
 
   event.waitUntil(

@@ -25,8 +25,7 @@ export async function registerServiceWorker() {
   if (!('serviceWorker' in navigator)) {
     return null;
   }
-  const base = import.meta.env.BASE_URL || '/b2b-ai-engine/';
-  return navigator.serviceWorker.register(`${base}sw.js`, { scope: base });
+  return navigator.serviceWorker.register('./sw.js', { scope: './' });
 }
 
 export async function getPushSubscriptionState() {
@@ -41,9 +40,7 @@ export async function getPushSubscriptionState() {
   }
 
   const permission = Notification.permission;
-  const registration = await navigator.serviceWorker.getRegistration(
-    import.meta.env.BASE_URL || '/b2b-ai-engine/'
-  );
+  const registration = await navigator.serviceWorker.getRegistration('./');
   const existing = registration ? await registration.pushManager.getSubscription() : null;
 
   return {

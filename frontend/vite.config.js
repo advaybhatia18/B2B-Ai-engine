@@ -4,6 +4,6 @@ import { defineConfig } from 'vite';
 
 // https://vite.dev/config/
 export default defineConfig({
-  base: '/b2b-ai-engine/',
+  base: '/B2B-Ai-engine/',
   plugins: [react(), tailwindcss()],
 });

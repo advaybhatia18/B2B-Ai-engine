@@ -13,14 +13,27 @@ const hasValidKey =
   supabaseAnonKey.length > 0 &&
   !supabaseAnonKey.includes('YOUR_');
 
-export const isSupabaseConfigured = hasValidUrl && hasValidKey;
+if (!hasValidUrl || !hasValidKey) {
+  console.warn(
+    '[B2B AI Engine] Supabase environment variables (VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY) are missing or invalid. Running in setup-warning mode.'
+  );
+}
 
-export const supabase = isSupabaseConfigured
-  ? createClient(supabaseUrl, supabaseAnonKey, {
+let client = null;
+if (hasValidUrl && hasValidKey) {
+  try {
+    client = createClient(supabaseUrl, supabaseAnonKey, {
       realtime: {
         params: {
           eventsPerSecond: 10,
         },
       },
-    })
-  : null;
+    });
+  } catch (err) {
+    console.warn('[B2B AI Engine] Failed to initialize Supabase client:', err?.message || err);
+    client = null;
+  }
+}
+
+export const isSupabaseConfigured = Boolean(client);
+export const supabase = client;
