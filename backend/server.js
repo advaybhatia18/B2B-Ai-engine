@@ -14,16 +14,23 @@ const PORT = process.env.PORT || 5000;
 
 initWebPush();
 
-const allowedOrigins = (process.env.ALLOWED_ORIGIN || '')
+const DEFAULT_ORIGINS = [
+  'http://localhost:5173',
+  'https://advaybhatia18.github.io',
+];
+
+const envOrigins = (process.env.ALLOWED_ORIGIN || '')
   .split(',')
   .map((o) => o.trim())
   .filter(Boolean);
 
+const allowedOrigins = Array.from(new Set([...DEFAULT_ORIGINS, ...envOrigins]));
+
 app.use(
   cors({
     origin(origin, callback) {
-      // Allow non-browser requests (curl, server-to-server) or when no allowlist is set
-      if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+      // Allow non-browser requests (curl, health checks) and whitelisted browser origins
+      if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
       return callback(new Error(`CORS blocked for origin: ${origin}`));
