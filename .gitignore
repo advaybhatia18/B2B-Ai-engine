@@ -140,10 +140,27 @@ dist
 !.yarn/sdks
 !.yarn/versions
 
-# Vite files
+# Vite & build files
+dist-ssr/
+*.local
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+
+# OS & Editor directories
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
+*.suo
+
+# Secrets & certificates
+*.pem
+*.key
 
 # Astro generated types
 .astro/
