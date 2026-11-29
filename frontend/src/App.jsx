@@ -13,14 +13,31 @@ import {
 } from './lib/push';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 
+function getInitialNavigation() {
+  const params = new URLSearchParams(window.location.search);
+  const tabParam = params.get('tab');
+  const prospectParam = params.get('prospectId');
+  const initialProspect = prospectParam || null;
+  let initialTab = 'campaigns';
+
+  if (tabParam && ['campaigns', 'queue', 'inbox', 'history'].includes(tabParam)) {
+    initialTab = tabParam;
+  }
+  if (initialProspect) {
+    initialTab = 'inbox';
+  }
+  return { initialTab, initialProspect };
+}
+
 function App() {
-  const [activeTab, setActiveTab] = useState('campaigns');
-  const [selectedProspectId, setSelectedProspectId] = useState(null);
+  const [{ initialTab, initialProspect }] = useState(getInitialNavigation);
+  const [activeTab, setActiveTab] = useState(initialTab);
+  const [selectedProspectId, setSelectedProspectId] = useState(initialProspect);
 
   const [campaigns, setCampaigns] = useState([]);
   const [prospects, setProspects] = useState([]);
   const [messages, setMessages] = useState([]);
-  const [loadingData, setLoadingData] = useState(true);
+  const [loadingData, setLoadingData] = useState(isSupabaseConfigured);
   const [realtimeConnected, setRealtimeConnected] = useState(false);
 
   const [pushState, setPushState] = useState({
@@ -41,21 +58,6 @@ function App() {
     const timer = setTimeout(() => setToast(null), 4500);
     return () => clearTimeout(timer);
   }, [toast]);
-
-  // Read deep link query params (?tab=inbox&prospectId=...) on launch
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const tabParam = params.get('tab');
-    const prospectParam = params.get('prospectId');
-
-    if (tabParam && ['campaigns', 'queue', 'inbox', 'history'].includes(tabParam)) {
-      setActiveTab(tabParam);
-    }
-    if (prospectParam) {
-      setActiveTab('inbox');
-      setSelectedProspectId(prospectParam);
-    }
-  }, []);
 
   // Register Service Worker + listen for notificationclick postMessage
   useEffect(() => {
@@ -107,8 +109,34 @@ function App() {
   }, [notify]);
 
   useEffect(() => {
-    fetchAllData();
-  }, [fetchAllData]);
+    if (!supabase) return;
+    let active = true;
+
+    Promise.all([
+      supabase.from('campaigns').select('*').order('created_at', { ascending: false }),
+      supabase.from('prospects').select('*').order('created_at', { ascending: false }),
+      supabase.from('messages').select('*').order('sent_at', { ascending: true }),
+    ])
+      .then(([campRes, prospRes, msgRes]) => {
+        if (!active) return;
+        if (campRes.error) throw campRes.error;
+        if (prospRes.error) throw prospRes.error;
+        if (msgRes.error) throw msgRes.error;
+        setCampaigns(campRes.data || []);
+        setProspects(prospRes.data || []);
+        setMessages(msgRes.data || []);
+      })
+      .catch((err) => {
+        if (active) notify('error', `Database sync error: ${err.message}`);
+      })
+      .finally(() => {
+        if (active) setLoadingData(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [notify]);
 
   // Supabase Realtime listeners on prospects and messages
   useEffect(() => {

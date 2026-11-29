@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Check,
   Edit3,
@@ -40,7 +40,7 @@ function parseBulkInput(rawText, defaultPlatform) {
 }
 
 export function CampaignsView({ campaigns, prospects, onNotify, onRefresh }) {
-  const [selectedCampaignId, setSelectedCampaignId] = useState('');
+  const [selectedCampaignId, setSelectedCampaignId] = useState(null);
   const [editingCampaignId, setEditingCampaignId] = useState(null);
 
   // Campaign form state
@@ -53,7 +53,7 @@ export function CampaignsView({ campaigns, prospects, onNotify, onRefresh }) {
   const [feederMode, setFeederMode] = useState('single');
   const [leadName, setLeadName] = useState('');
   const [leadUrl, setLeadUrl] = useState('');
-  const [leadPlatform, setLeadPlatform] = useState('linkedin');
+  const [leadPlatformOverride, setLeadPlatformOverride] = useState('');
   const [leadBio, setLeadBio] = useState('');
   const [autoPersonalize, setAutoPersonalize] = useState(true);
   const [addingLead, setAddingLead] = useState(false);
@@ -66,22 +66,20 @@ export function CampaignsView({ campaigns, prospects, onNotify, onRefresh }) {
   const [personalizingIds, setPersonalizingIds] = useState(new Set());
   const [batchPersonalizing, setBatchPersonalizing] = useState(false);
 
-  useEffect(() => {
-    if (!selectedCampaignId && campaigns.length > 0) {
-      setSelectedCampaignId(campaigns[0].id);
-      setLeadPlatform(campaigns[0].platform);
-    }
-  }, [campaigns, selectedCampaignId]);
+  const effectiveCampaignId =
+    selectedCampaignId === '' ? '' : selectedCampaignId || campaigns[0]?.id || '';
 
   const activeCampaign = useMemo(
-    () => campaigns.find((c) => c.id === selectedCampaignId) || null,
-    [campaigns, selectedCampaignId]
+    () => campaigns.find((c) => c.id === effectiveCampaignId) || null,
+    [campaigns, effectiveCampaignId]
   );
 
+  const leadPlatform = leadPlatformOverride || activeCampaign?.platform || 'linkedin';
+
   const campaignProspects = useMemo(() => {
-    if (!selectedCampaignId) return prospects;
-    return prospects.filter((p) => p.campaign_id === selectedCampaignId);
-  }, [prospects, selectedCampaignId]);
+    if (!effectiveCampaignId) return prospects;
+    return prospects.filter((p) => p.campaign_id === effectiveCampaignId);
+  }, [prospects, effectiveCampaignId]);
 
   const parsedBulkPreview = useMemo(
     () => parseBulkInput(bulkText, activeCampaign?.platform || 'linkedin'),
@@ -137,7 +135,7 @@ export function CampaignsView({ campaigns, prospects, onNotify, onRefresh }) {
 
         if (error) throw error;
         setSelectedCampaignId(data.id);
-        setLeadPlatform(data.platform);
+        setLeadPlatformOverride(data.platform);
         onNotify('success', `Campaign "${data.name}" created.`);
         resetCampaignForm();
       }
@@ -154,8 +152,8 @@ export function CampaignsView({ campaigns, prospects, onNotify, onRefresh }) {
     try {
       const { error } = await supabase.from('campaigns').delete().eq('id', campId);
       if (error) throw error;
-      if (selectedCampaignId === campId) {
-        setSelectedCampaignId('');
+      if (effectiveCampaignId === campId) {
+        setSelectedCampaignId(null);
       }
       onNotify('success', 'Campaign deleted.');
       await onRefresh();
@@ -204,7 +202,7 @@ export function CampaignsView({ campaigns, prospects, onNotify, onRefresh }) {
       const { data: inserted, error } = await supabase
         .from('prospects')
         .insert({
-          campaign_id: selectedCampaignId || null,
+          campaign_id: effectiveCampaignId || null,
           name: leadName.trim(),
           handle_or_url: leadUrl.trim(),
           platform: leadPlatform,
@@ -246,7 +244,7 @@ export function CampaignsView({ campaigns, prospects, onNotify, onRefresh }) {
     setBulkImporting(true);
     try {
       const rowsToInsert = validRows.map((r) => ({
-        campaign_id: selectedCampaignId || null,
+        campaign_id: effectiveCampaignId || null,
         name: r.name,
         handle_or_url: r.handle_or_url,
         platform: r.platform,
@@ -383,13 +381,13 @@ export function CampaignsView({ campaigns, prospects, onNotify, onRefresh }) {
             ) : (
               <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
                 {campaigns.map((camp) => {
-                  const isSelected = camp.id === selectedCampaignId;
+                  const isSelected = camp.id === effectiveCampaignId;
                   return (
                     <div
                       key={camp.id}
                       onClick={() => {
                         setSelectedCampaignId(camp.id);
-                        setLeadPlatform(camp.platform);
+                        setLeadPlatformOverride(camp.platform);
                       }}
                       className={`group flex items-start justify-between gap-2 rounded-xl border p-3 transition cursor-pointer ${
                         isSelected
@@ -482,8 +480,13 @@ export function CampaignsView({ campaigns, prospects, onNotify, onRefresh }) {
             <div className="flex items-center gap-2 min-w-0">
               <span className="text-xs text-zinc-400">Target Campaign:</span>
               <select
-                value={selectedCampaignId}
-                onChange={(e) => setSelectedCampaignId(e.target.value)}
+                value={effectiveCampaignId}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setSelectedCampaignId(nextId);
+                  const found = campaigns.find((c) => c.id === nextId);
+                  if (found) setLeadPlatformOverride(found.platform);
+                }}
                 className="rounded-lg border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-100 focus:border-indigo-500 focus:outline-none"
               >
                 <option value="">(No campaign)</option>
@@ -526,7 +529,7 @@ export function CampaignsView({ campaigns, prospects, onNotify, onRefresh }) {
                 />
                 <select
                   value={leadPlatform}
-                  onChange={(e) => setLeadPlatform(e.target.value)}
+                  onChange={(e) => setLeadPlatformOverride(e.target.value)}
                   className="rounded-xl border border-zinc-700/80 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-indigo-500 focus:outline-none"
                 >
                   {PLATFORMS.map((p) => (
